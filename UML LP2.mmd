@@ -1,0 +1,381 @@
+classDiagram
+direction TB
+
+%% ===================== DOMINIO =====================
+class Identificavel {
+    <<interface>>
+    +getId() Long
+    +setId(Long id)
+}
+class Vencivel {
+    <<interface>>
+    +getVencimento() LocalDateTime
+    +estaVencido(LocalDateTime agora) boolean
+}
+
+class Pessoa {
+    <<abstract>>
+    -Long id
+    -String nome
+    -String cpf
+    -String email
+    +setNome(String nome)
+    +setCpf(String cpf)
+    +setEmail(String email)
+}
+class Leitor {
+    <<abstract>>
+    -StatusLeitor status
+    +getLimiteEmprestimos() int*
+    +getPrazoBaseDias() int*
+    +getValorMultaPorDia() BigDecimal*
+    +getMaxRenovacoes() int*
+    +getTipo() String*
+    +calcularMulta(int dias) BigDecimal
+    +podeEmprestar(int ativos) boolean
+    +suspender()
+    +reativar()
+    +inativar()
+}
+class Aluno {
+    -String matricula
+    -String curso
+    limite 3 / prazo 14d / R$1,00 / 2 renov.
+}
+class Professor {
+    -String departamento
+    limite 6 / prazo 30d / R$0,50 / 5 renov.
+}
+class Funcionario {
+    -String cargo
+    -Perfil perfil
+    +setCargo(String cargo)
+}
+class Conta {
+    -Long id
+    -String login
+    -String hash
+    -String salt
+    -Perfil perfil
+    -Long pessoaId
+    -boolean ativa
+    +atualizarCredenciais(String hash, String salt)
+}
+
+class ItemAcervo {
+    <<abstract>>
+    -Long id
+    -String titulo
+    -int anoPublicacao
+    -BigDecimal valorReposicao
+    -Categoria categoria
+    -Autor autor
+    +isEmprestavel() boolean*
+    +getFatorPrazo() double*
+    +permiteRenovacao() boolean*
+    +adicionarExemplar(String codigo) Exemplar
+    +quantidadeDisponivel() int
+    +getExemplarDisponivel() Optional
+    +buscarExemplar(String codigo) Optional
+}
+class Livro {
+    -String isbn
+    -String editora
+    -int edicao
+}
+class Revista {
+    -String issn
+    -int volume
+    -int numero
+}
+class Monografia {
+    -String orientador
+    -String tipo
+    -String curso
+}
+class Exemplar {
+    -Long id
+    -String codigo
+    -StatusExemplar status
+    -long versao
+    +emprestar()
+    +devolver()
+    +reservar()
+    +liberarReserva()
+    +enviarParaManutencao()
+    +concluirManutencao()
+    +marcarComoPerdido()
+}
+class Autor {
+    -String id
+    -String nome
+    -String nacionalidade
+}
+class Categoria {
+    -String id
+    -String nome
+    -String descricao
+}
+
+class Emprestimo {
+    -Long id
+    -Long leitorId
+    -Long itemAcervoId
+    -String codigoTombo
+    -LocalDate dataEmprestimo
+    -LocalDate dataPrevistaDevolucao
+    -LocalDate dataDevolucao
+    -int renovacoes
+    -int limiteRenovacoes
+    -BigDecimal multaPorDiaAplicada
+    -StatusEmprestimo status
+    +atualizarStatus(LocalDate hoje)
+    +diasDeAtraso(LocalDate ref) int
+    +devolver(LocalDate data)
+    +registrarPerda()
+    +renovar(LocalDate hoje, int prazo, CalendarioBiblioteca cal)
+}
+class Multa {
+    -Long id
+    -Long emprestimoId
+    -Long leitorId
+    -MotivoMulta motivo
+    -BigDecimal valor
+    -LocalDate dataGeracao
+    -LocalDate dataEncerramento
+    -StatusMulta status
+    +pagar(LocalDate data)
+    +perdoar(LocalDate data)
+    +estaPendente() boolean
+}
+class Reserva {
+    -Long id
+    -Long leitorId
+    -Long itemAcervoId
+    -String codigoTomboSeparado
+    -LocalDateTime dataReserva
+    -LocalDateTime limiteRetirada
+    -StatusReserva status
+    +disponibilizar(Exemplar e, LocalDateTime agora)
+    +expirar()
+    +cancelar()
+    +concluir()
+}
+
+class StatusLeitor {
+    <<enumeration>>
+    ATIVO
+    SUSPENSO
+    INATIVO
+}
+class StatusExemplar {
+    <<enumeration>>
+    DISPONIVEL
+    EMPRESTADO
+    RESERVADO
+    EM_MANUTENCAO
+    PERDIDO
+}
+class StatusEmprestimo {
+    <<enumeration>>
+    ATIVO
+    ATRASADO
+    DEVOLVIDO
+    PERDIDO
+}
+class StatusMulta {
+    <<enumeration>>
+    PENDENTE
+    PAGA
+    PERDOADA
+}
+class MotivoMulta {
+    <<enumeration>>
+    ATRASO
+    PERDA
+}
+class StatusReserva {
+    <<enumeration>>
+    PENDENTE
+    DISPONIVEL_RETIRADA
+    CONCLUIDA
+    EXPIRADA
+    CANCELADA
+}
+class Perfil {
+    <<enumeration>>
+    ADMIN
+    FUNCIONARIO
+    LEITOR
+}
+
+%% generalização
+Pessoa <|-- Leitor
+Pessoa <|-- Funcionario
+Leitor <|-- Aluno
+Leitor <|-- Professor
+ItemAcervo <|-- Livro
+ItemAcervo <|-- Revista
+ItemAcervo <|-- Monografia
+
+%% realização de interfaces
+Identificavel <|.. Pessoa
+Identificavel <|.. Conta
+Identificavel <|.. ItemAcervo
+Identificavel <|.. Emprestimo
+Identificavel <|.. Multa
+Identificavel <|.. Reserva
+Vencivel <|.. Emprestimo
+Vencivel <|.. Reserva
+
+%% composição e associações (por id = chave guardada no campo)
+ItemAcervo "1" *-- "0..*" Exemplar : possui
+ItemAcervo "0..*" --> "0..1" Categoria : categoria
+ItemAcervo "0..*" --> "0..1" Autor : autor
+Conta "0..1" --> "1" Pessoa : pessoaId
+Emprestimo "0..*" --> "1" Leitor : leitorId
+Emprestimo "0..*" --> "1" ItemAcervo : itemAcervoId
+Emprestimo "0..*" --> "1" Exemplar : codigoTombo
+Multa "0..*" --> "1" Emprestimo : emprestimoId
+Multa "0..*" --> "1" Leitor : leitorId
+Reserva "0..*" --> "1" Leitor : leitorId
+Reserva "0..*" --> "1" ItemAcervo : itemAcervoId
+Reserva "0..1" --> "0..1" Exemplar : tomboSeparado
+
+%% ===================== CAMADAS =====================
+class Main
+class MenuPrincipal {
+    <<ui>>
+}
+class MenuAdmin {
+    <<ui>>
+}
+class MenuLeitor {
+    <<ui>>
+}
+class MenuBibliotecario {
+    <<ui>>
+}
+class MenuEmprestimos {
+    <<ui>>
+}
+
+class AuthService {
+    <<service>>
+}
+class LeitorService {
+    <<service>>
+}
+class FuncionarioService {
+    <<service>>
+}
+class AcervoService {
+    <<service>>
+}
+class EmprestimoService {
+    <<service>>
+}
+class MultaService {
+    <<service>>
+}
+class ReservaService {
+    <<service>>
+}
+class VencimentoService {
+    <<service>>
+}
+class RelatorioService {
+    <<service>>
+}
+class RecomendacaoService {
+    <<service>>
+    +recomendar(Long leitorId, int limite) List~Recomendacao~
+}
+class Recomendacao {
+    <<record>>
+    ItemAcervo item
+    double pontuacao
+    String motivo
+}
+
+class Repositorio~T~ {
+    <<interface>>
+    +salvar(T t) T
+    +buscarPorId(Long id) Optional~T~
+    +obterPorId(Long id) T
+    +listar() List~T~
+    +remover(Long id)
+}
+class RepositorioArquivo~T~
+class HashUtil {
+    <<utility>>
+}
+class Sessao {
+    <<utility>>
+}
+class CalendarioBiblioteca
+
+Main ..> MenuPrincipal
+MenuPrincipal ..> MenuAdmin
+MenuPrincipal ..> MenuLeitor
+MenuPrincipal ..> AuthService
+
+MenuAdmin ..> MenuBibliotecario
+MenuAdmin ..> MenuEmprestimos
+MenuAdmin ..> LeitorService
+MenuAdmin ..> FuncionarioService
+MenuAdmin ..> RelatorioService
+MenuAdmin ..> VencimentoService
+MenuAdmin ..> AuthService
+
+MenuLeitor ..> ReservaService
+MenuLeitor ..> RelatorioService
+MenuLeitor ..> RecomendacaoService
+MenuLeitor ..> AuthService
+MenuLeitor ..> Repositorio
+
+MenuBibliotecario ..> AcervoService
+MenuEmprestimos ..> EmprestimoService
+MenuEmprestimos ..> MultaService
+
+AuthService ..> HashUtil
+AuthService ..> Sessao
+LeitorService ..> AuthService
+LeitorService ..> Sessao
+FuncionarioService ..> AuthService
+FuncionarioService ..> Sessao
+EmprestimoService ..> MultaService
+EmprestimoService ..> ReservaService
+EmprestimoService ..> CalendarioBiblioteca
+VencimentoService ..> ReservaService
+RecomendacaoService ..> Recomendacao : cria
+
+AuthService ..> Repositorio
+LeitorService ..> Repositorio
+FuncionarioService ..> Repositorio
+AcervoService ..> Repositorio
+EmprestimoService ..> Repositorio
+MultaService ..> Repositorio
+ReservaService ..> Repositorio
+VencimentoService ..> Repositorio
+RelatorioService ..> Repositorio
+RecomendacaoService ..> Repositorio
+
+Repositorio <|.. RepositorioArquivo
+
+%% ===================== EXCECOES =====================
+class RuntimeException {
+    <<java.lang>>
+}
+RuntimeException <|-- BibliotecaException
+BibliotecaException <|-- AutenticacaoException
+BibliotecaException <|-- AcessoNegadoException
+BibliotecaException <|-- DadosInvalidosException
+BibliotecaException <|-- EntidadeNaoEncontradaException
+BibliotecaException <|-- ReservaDuplicadaException
+BibliotecaException <|-- TransicaoEstadoInvalidaException
+BibliotecaException <|-- ExemplarIndisponivelException
+BibliotecaException <|-- ItemNaoEmprestavelException
+BibliotecaException <|-- LeitorBloqueadoException
+BibliotecaException <|-- LimiteEmprestimoExcedidoException
+BibliotecaException <|-- RenovacaoNaoPermitidaException
