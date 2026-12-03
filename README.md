@@ -21,6 +21,8 @@ Caio César de Carvalho Pereira Araújo
 | `bruna` | `senha123` | FUNCIONARIO (só com `--demo`) |
 | `victor`, `arthur`, `caio`, `sophia`, `ana` | `senha123` | LEITOR (só com `--demo`) |
 
+para rodar o --demo, basta ir em run -> edit configurations -> colocar em programs arguments --demo e Main em class, aplly e rodar, para ja ter os usuarios testes e tudo mais
+
 ## Regras de negocio idenfiticadas e nao implementadas ( D )
 
 Suspensão automática do leitor após N atrasos, e suspensão com data de término (reativação automática).
